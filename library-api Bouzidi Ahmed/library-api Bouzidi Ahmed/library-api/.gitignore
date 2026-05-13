@@ -1,0 +1,22 @@
+# Dépendances Node.js — jamais committées car trop lourdes et régénérables via npm install
+node_modules/
+
+# Variables d'environnement sensibles — contient secrets JWT, URI MongoDB, etc.
+.env
+
+# Fichiers de logs générés à l'exécution
+*.log
+npm-debug.log*
+
+# Répertoires de build/cache
+dist/
+.cache/
+
+# Fichiers système OS
+.DS_Store
+Thumbs.db
+
+# Fichiers d'éditeur
+.vscode/
+.idea/
+*.swp

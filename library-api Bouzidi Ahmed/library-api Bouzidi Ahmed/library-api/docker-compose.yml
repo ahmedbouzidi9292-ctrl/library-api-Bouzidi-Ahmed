@@ -1,0 +1,75 @@
+version: '3.8'
+
+# ── Services ──────────────────────────────────────────────────────────────────
+services:
+
+  # ── Service API Node.js ─────────────────────────────────────────────────────
+  api:
+    build:
+      context: .       # Utilise le Dockerfile à la racine du projet
+      dockerfile: Dockerfile
+    container_name: library-api
+    restart: unless-stopped
+
+    ports:
+      - "5000:5000"    # Port hôte:port conteneur
+
+    environment:
+      - PORT=5000
+      # Connexion au service MongoDB via le nom du service Docker (mongodb)
+      - MONGO_URI=mongodb://mongodb:27017/library
+      - JWT_SECRET=${JWT_SECRET:-dev_secret_change_in_production}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-7d}
+      - NODE_ENV=${NODE_ENV:-development}
+
+    depends_on:
+      mongodb:
+        condition: service_healthy  # Attend que MongoDB soit prêt avant de démarrer l'API
+
+    networks:
+      - library-network
+
+    # Volume pour le rechargement en développement (optionnel, commentez en prod)
+    volumes:
+      - .:/app
+      - /app/node_modules  # Préserve les node_modules du conteneur
+
+  # ── Service MongoDB ──────────────────────────────────────────────────────────
+  mongodb:
+    image: mongo:7.0
+    container_name: library-mongodb
+    restart: unless-stopped
+
+    ports:
+      - "27017:27017"  # Exposé pour accès via MongoDB Compass (dev uniquement)
+
+    environment:
+      # Optionnel : activer l'authentification MongoDB en production
+      # MONGO_INITDB_ROOT_USERNAME: admin
+      # MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: library
+
+    volumes:
+      # Persistance des données MongoDB sur la machine hôte
+      - mongodb_data:/data/db
+
+    networks:
+      - library-network
+
+    # Healthcheck : vérifie que MongoDB accepte les connexions
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+# ── Volumes persistants ───────────────────────────────────────────────────────
+volumes:
+  mongodb_data:
+    driver: local
+
+# ── Réseau interne ────────────────────────────────────────────────────────────
+networks:
+  library-network:
+    driver: bridge
